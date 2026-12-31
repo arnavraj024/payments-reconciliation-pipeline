@@ -202,10 +202,22 @@ def main() -> None:
         start_date = end_date = date_input
 
     all_banks = sorted(daily_sr_df["bank_code"].dropna().unique().tolist())
-    selected_banks = st.sidebar.multiselect("Issuing bank", options=all_banks, default=all_banks)
+    selected_banks = st.sidebar.multiselect(
+        "Issuing bank",
+        options=all_banks,
+        default=all_banks,
+        placeholder="All banks",
+    )
+    active_banks = selected_banks or all_banks
 
     all_rails = sorted(set(daily_sr_df["payment_rail"].dropna().unique().tolist()) | {"UNKNOWN"})
-    selected_rails = st.sidebar.multiselect("Payment rail", options=all_rails, default=all_rails)
+    selected_rails = st.sidebar.multiselect(
+        "Payment rail",
+        options=all_rails,
+        default=all_rails,
+        placeholder="All rails",
+    )
+    active_rails = selected_rails or all_rails
 
     selected_statuses = st.sidebar.multiselect(
         "Exception status",
@@ -219,34 +231,30 @@ def main() -> None:
         f"({int(dedup['raw_txns']):,} raw → {int(dedup['stg_txns']):,} canonical)."
     )
 
-    if not selected_banks or not selected_rails:
-        st.warning("Select at least one issuing bank and one payment rail in the sidebar.")
-        st.stop()
-
-    # Apply global filters.
+    # Apply global filters (empty bank or rail selection means "All").
     f_daily = daily_sr_df[
         (daily_sr_df["txn_date"] >= start_date)
         & (daily_sr_df["txn_date"] <= end_date)
-        & (daily_sr_df["bank_code"].isin(selected_banks))
-        & (daily_sr_df["payment_rail"].isin(selected_rails))
+        & (daily_sr_df["bank_code"].isin(active_banks))
+        & (daily_sr_df["payment_rail"].isin(active_rails))
     ]
     f_hourly = hourly_df[
         (hourly_df["txn_date"] >= start_date)
         & (hourly_df["txn_date"] <= end_date)
-        & (hourly_df["bank_code"].isin(selected_banks))
-        & (hourly_df["payment_rail"].isin(selected_rails))
+        & (hourly_df["bank_code"].isin(active_banks))
+        & (hourly_df["payment_rail"].isin(active_rails))
     ]
     f_errors = errors_df[
         (errors_df["txn_date"] >= start_date)
         & (errors_df["txn_date"] <= end_date)
-        & (errors_df["bank_code"].isin(selected_banks))
-        & (errors_df["payment_rail"].isin(selected_rails))
+        & (errors_df["bank_code"].isin(active_banks))
+        & (errors_df["payment_rail"].isin(active_rails))
     ]
     f_recon = recon_df[
         (recon_df["txn_date"] >= start_date)
         & (recon_df["txn_date"] <= end_date)
-        & (recon_df["bank_code"].isin(selected_banks))
-        & (recon_df["payment_rail"].isin(selected_rails))
+        & (recon_df["bank_code"].isin(active_banks))
+        & (recon_df["payment_rail"].isin(active_rails))
     ]
     f_exceptions = f_recon[f_recon["recon_status"].isin(selected_statuses)].copy()
     f_alerts = f_hourly[f_hourly["is_anomaly"]].sort_values("txn_hour")
