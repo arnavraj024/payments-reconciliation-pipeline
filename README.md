@@ -6,6 +6,12 @@ It simulates 30 days of Indian **UPI / IMPS / CARD** payment ledger events and b
 
 ---
 
+## Dashboard Preview
+
+![Payments Reconciliation Dashboard](assets/dashboard_preview.png)
+
+---
+
 ## Architecture
 
 ```mermaid
